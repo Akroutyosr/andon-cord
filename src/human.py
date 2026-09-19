@@ -18,18 +18,26 @@ def _track_thread(thread_id: str) -> None:
 def _result_shape(thread_id: str, state) -> dict:
     """Build the standard return dict from a graph state."""
     next_nodes = list(state.next) if state.next else []
-    if next_nodes:
-        return {
-            "thread_id": thread_id,
-            "status": "paused",
-            "question": state.values.get("question", ""),
-            "map_output": "",
-        }
+    vals = state.values
+
+    paused_at = ""
+    question = ""
+    if "ask" in next_nodes:
+        paused_at = "scope"
+        question = vals.get("question", "")
+    elif "ask_advise" in next_nodes:
+        paused_at = "advise"
+        question = vals.get("advice_question", "")
+
     return {
         "thread_id": thread_id,
-        "status": "done",
-        "question": "",
-        "map_output": state.values.get("map_output", ""),
+        "status": "paused" if paused_at else "done",
+        "paused_at": paused_at,
+        "question": question,
+        "map_output": vals.get("map_output", ""),
+        "advice_explanation": vals.get("advice_explanation", ""),
+        "advice_options": vals.get("advice_options", []),
+        "advice_plan": vals.get("advice_plan", ""),
     }
 
 

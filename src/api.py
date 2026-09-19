@@ -27,21 +27,23 @@ class BriefResponse(BaseModel):
     """Response after starting a new run."""
     thread_id: str = Field(description="Thread ID for tracking this run.")
     status: str = Field(description="Current status: 'paused' or 'done'.")
+    paused_at: str = Field(description="'scope', 'advise', or '' when not paused.")
     pending_question: str = Field(description="Clarifying question if paused, empty string if done.")
     map_output: str = Field(description="Final map output if done, empty string if paused.")
+    advice_explanation: str = Field(description="Advise explanation if reached, empty string otherwise.")
+    advice_options: list[str] = Field(description="Advise options if reached, empty list otherwise.")
+    advice_plan: str = Field(description="Advise plan if reached and not paused, empty string otherwise.")
 
 
 class StatusResponse(BaseModel):
     """Current status of a research run."""
-    status: str = Field(
-        description="One of 'running', 'paused', or 'done'."
-    )
-    pending_question: str = Field(
-        description="The clarifying question to ask the human. Empty string when status is not 'paused'."
-    )
-    map_output: str = Field(
-        description="The final map output when status is 'done'. Empty string otherwise."
-    )
+    status: str = Field(description="One of 'paused' or 'done'.")
+    paused_at: str = Field(description="'scope', 'advise', or '' when not paused.")
+    pending_question: str = Field(description="Clarifying question if paused, empty string if done.")
+    map_output: str = Field(description="Final map output if done, empty string otherwise.")
+    advice_explanation: str = Field(description="Advise explanation if reached, empty string otherwise.")
+    advice_options: list[str] = Field(description="Advise options if reached, empty list otherwise.")
+    advice_plan: str = Field(description="Advise plan if reached and not paused, empty string otherwise.")
 
 
 class AnswerRequest(BaseModel):
@@ -51,15 +53,13 @@ class AnswerRequest(BaseModel):
 
 class AnswerResponse(BaseModel):
     """Response after submitting an answer."""
-    status: str = Field(
-        description="One of 'running', 'paused', or 'done'."
-    )
-    pending_question: str = Field(
-        description="The next clarifying question if status is 'paused'. Empty string otherwise."
-    )
-    map_output: str = Field(
-        description="The final map output when status is 'done'. Empty string otherwise."
-    )
+    status: str = Field(description="One of 'paused' or 'done'.")
+    paused_at: str = Field(description="'scope', 'advise', or '' when not paused.")
+    pending_question: str = Field(description="The next clarifying question if paused, empty string otherwise.")
+    map_output: str = Field(description="Final map output if done, empty string otherwise.")
+    advice_explanation: str = Field(description="Advise explanation if reached, empty string otherwise.")
+    advice_options: list[str] = Field(description="Advise options if reached, empty list otherwise.")
+    advice_plan: str = Field(description="Advise plan if reached and not paused, empty string otherwise.")
 
 
 # ---------------------------------------------------------------------------
@@ -74,8 +74,12 @@ async def start_brief(req: BriefRequest):
     return BriefResponse(
         thread_id=result["thread_id"],
         status=result.get("status", "error"),
+        paused_at=result.get("paused_at", ""),
         pending_question=result.get("question", ""),
         map_output=result.get("map_output", ""),
+        advice_explanation=result.get("advice_explanation", ""),
+        advice_options=result.get("advice_options", []),
+        advice_plan=result.get("advice_plan", ""),
     )
 
 
@@ -86,8 +90,12 @@ async def get_status(thread_id: str):
     result = human.get_status(thread_id)
     return StatusResponse(
         status=result.get("status", "not_found"),
+        paused_at=result.get("paused_at", ""),
         pending_question=result.get("question", ""),
         map_output=result.get("map_output", ""),
+        advice_explanation=result.get("advice_explanation", ""),
+        advice_options=result.get("advice_options", []),
+        advice_plan=result.get("advice_plan", ""),
     )
 
 
@@ -98,6 +106,10 @@ async def submit_answer(thread_id: str, req: AnswerRequest):
     result = human.submit_answer(thread_id, req.answer)
     return AnswerResponse(
         status=result.get("status", "error"),
+        paused_at=result.get("paused_at", ""),
         pending_question=result.get("question", ""),
         map_output=result.get("map_output", ""),
+        advice_explanation=result.get("advice_explanation", ""),
+        advice_options=result.get("advice_options", []),
+        advice_plan=result.get("advice_plan", ""),
     )
