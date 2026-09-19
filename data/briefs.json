@@ -58,5 +58,35 @@
     "brief": "Is it worth migrating our CI from Jenkins to GitHub Actions?",
     "should_ask": true,
     "expected_ambiguity": "current pain points, team's GitHub usage elsewhere, migration effort tolerance vs current stability"
+  },
+  {
+    "id": 11,
+    "brief": "Should we push our launch date or cut scope to hit it?",
+    "should_ask": true,
+    "expected_ambiguity": "is the deadline externally committed (a customer contract, a conference) or internally set; how much stakeholder tolerance exists for either option"
+  },
+  {
+    "id": 12,
+    "brief": "What's the difference between Scrum and Kanban?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 13,
+    "brief": "Should we prioritize the enterprise feature request or the SMB bug fixes this sprint?",
+    "should_ask": true,
+    "expected_ambiguity": "revenue weight of the enterprise deal vs churn risk from SMB customers, and how much runway/pressure exists either way"
+  },
+  {
+    "id": 14,
+    "brief": "What is the RICE prioritization framework?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 15,
+    "brief": "Should I hire a contractor or a full-time employee for this role?",
+    "should_ask": true,
+    "expected_ambiguity": "budget certainty, expected duration of the need, how critical long-term institutional knowledge is for this specific role"
   }
 ]

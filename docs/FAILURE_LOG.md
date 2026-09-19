@@ -111,3 +111,25 @@ When the andon cord is forcibly disabled on brief #3 ("Should our team switch fr
 The contrast with the TypeScript brief is instructive. On brief #6 ("Should I adopt TypeScript?"), forced-silent mode still produced a plausible, if more generic, report — the sub-questions happened to be searchable even without the human's answer, so Extract found claims and Map organized them. Brief #3 is different: the model's own scoping logic identified the right ambiguity (team size, latency, infra), but without the cord it had no way to resolve it, and the sub_questions it generated as a result are unanswerable by search.
 
 Conclusion: for some briefs, skipping the cord doesn't just reduce report quality — it can cause total pipeline failure. The model's scoping logic doesn't have a fallback for "ambiguity I'm not allowed to ask about." This is arguably the stronger demonstration of the andon cord's value: on some briefs, not asking doesn't just cost polish, it costs the entire deliverable.
+
+## Map Critic Pass — Synthetic Validation
+
+Added a second LLM call in `map_node` that reviews the draft map against the original claims, checking specifically for (1) contradictory claims placed in Agreed/Thin instead of Contested, and (2) claims placed in Contested that don't actually have a real opposing claim. On real briefs (gRPC, CI migration), the critic correctly stayed silent — those drafts happened to already be well-categorized. But silence alone didn't prove the critic could catch a real error.
+
+A synthetic test with a deliberately broken draft confirmed the critic works: two directly contradictory claims ("Tool X is faster than Tool Y" / "Tool Y is faster than Tool X") were both placed in Agreed, while an uncontested claim was wrongly placed in Thin evidence. The critic correctly identified both specific claims, explained the contradiction, and flagged the empty Contested section as a symptom of the same issue.
+
+Conclusion: the critic pass is validated against a known-bad case, not just observed as inactive on already-good cases — a meaningful distinction, since a critic that never fires could either mean "everything's always correct" or "the critic is broken and never checks anything," and only a forced negative test distinguishes the two.
+
+## Domain Generalization Test — PM/PO Briefs
+
+Extended the eval set with 5 project-management/product-ownership briefs — WITHOUT modifying ASK_RULE, prompts.py, or any other file:
+
+- Launch date pressure ("Should we push our launch date or cut scope to hit it?") — should_ask: true
+- Enterprise vs SMB prioritization ("Should we prioritize the enterprise feature request or the SMB bug fixes this sprint?") — should_ask: true
+- Contractor vs FTE hiring ("Should I hire a contractor or a full-time employee for this role?") — should_ask: true
+- Scrum vs Kanban ("What's the difference between Scrum and Kanban?") — should_ask: false (control)
+- RICE framework ("What is the RICE prioritization framework?") — should_ask: false (control)
+
+Result: **5/5 correct, 0 false positives.** All three ambiguous PM briefs correctly triggered a cord-pull, both searchable controls correctly stayed silent. Combined with the original 10 engineering briefs (7/10, same known misses on briefs 1/4/8), the full 15-brief eval set scores 12/15 with 0 false positives.
+
+The ASK_RULE's domain-agnostic design is validated — "should we" / "should I" patterns trigger the same way whether the topic is gRPC adoption or sprint planning. The model correctly distinguishes "this depends on your situation" from "this is a factual question" across both engineering and product-management domains without any domain-specific prompting.
