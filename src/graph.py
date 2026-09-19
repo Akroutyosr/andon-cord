@@ -118,6 +118,13 @@ def route_after_scope(state: ResearchState) -> str:
     return "extract"
 
 
+def route_after_advise(state: ResearchState) -> str:
+    """Route to 'ask_advise' if the cord should be pulled, else 'end'."""
+    if state.get("advice_needs_human") and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
+        return "ask_advise"
+    return "end"
+
+
 # ---------------------------------------------------------------------------
 # Graph
 # ---------------------------------------------------------------------------
@@ -127,11 +134,15 @@ graph.add_node("scope", scope_node)
 graph.add_node("ask", cord.ask_scope)
 graph.add_node("extract", extract_node)
 graph.add_node("map", map_node)
+graph.add_node("advise", advise_node)
+graph.add_node("ask_advise", cord.ask_advise)
 
 graph.add_edge(START, "scope")
 graph.add_conditional_edges("scope", route_after_scope, {"ask": "ask", "extract": "extract"})
 graph.add_edge("ask", "scope")
 graph.add_edge("extract", "map")
-graph.add_edge("map", END)
+graph.add_edge("map", "advise")
+graph.add_conditional_edges("advise", route_after_advise, {"ask_advise": "ask_advise", "end": END})
+graph.add_edge("ask_advise", "advise")
 
 app = graph.compile(checkpointer=SqliteSaver(sqlite3.connect(str(DB_PATH), check_same_thread=False)))
