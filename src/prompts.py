@@ -61,12 +61,26 @@ def build_scope_prompt(brief: str, clarifications: list[dict]) -> str:
 
 
 def build_extract_prompt(question: str, results: list[dict]) -> str:
-    """Assemble the full Extract-stage user message."""
+    """Assemble the full Extract-stage user message. Returns one or more claims."""
     parts = [
         "Using only the search results below, pull out claims. Cite exact source and "
-        "a short verbatim quote (under ~25 words) per claim. If a claim's confidence is "
-        "unclear, say so in the confidence field rather than guessing. Don't add facts "
+        "a short verbatim quote (under ~25 words) per claim. Don't add facts "
         "not present in the results.",
+        "",
+        "Confidence rules — apply these exactly:",
+        '  "strong" — the source states this as settled fact, no hedging '
+        '(no "typically," "often," "some suggest," "in many cases")',
+        '  "suggestive" — the source hedges or frames this as one perspective '
+        'among others ("typically," "often," "some studies show")',
+        '  "contested" — another claim in these same results directly disagrees with this one',
+        '  "thin" — this is the only source among your results that mentions this specific point',
+        "",
+        "Example (strong vs thin):",
+        '  Result A: "TypeScript compiles to JavaScript and has no effect on runtime performance."',
+        '  Claim → confidence: strong (stated as fact, no hedging, no other source disputes it)',
+        "",
+        '  Result B: "Some developers report TypeScript slows down prototyping for small projects."',
+        '  Claim → confidence: thin (only one source mentions this, no corroborating evidence)',
         "",
         f"Question: {question}",
         "",

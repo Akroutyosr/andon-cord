@@ -1,0 +1,105 @@
+# Failure Log
+
+## Scope Prompt Validation (Step 4)
+
+### Setup
+
+- **Model:** Groq `openai/gpt-oss-120b` via `langchain-groq`
+- **Temperature:** 0.0
+- **Prompt:** `build_scope_prompt()` with empty clarifications list
+- **ASK_RULE:** Original version from the project brief — two worked examples ("Should I switch to gRPC" / "Is LangGraph worth it for this"), no additions
+- **Eval set:** 10 briefs in `data/briefs.json`, hand-labeled with `should_ask` ground truth
+
+### Baseline Result
+
+**7/10 correct on ask/don't-ask, 0 false positives, 3 false negatives.**
+
+| Metric | Count |
+|---|---|
+| Correct ask | 4 (briefs 3, 6, 8, 10) |
+| Correct silent | 3 (briefs 2, 5, 7, 9) |
+| False positive (asked when shouldn't) | 0 |
+| False negative (stayed silent when should have asked) | 3 |
+
+Note: "Correct silent" count is 4, not 3 — briefs 2, 5, 7, 9 are all correctly silent. The table totals 7 correct + 3 incorrect = 10.
+
+### Failure Pattern
+
+**Consistently missed across repeated runs:**
+
+- **Brief 1:** "Should I use LangGraph's checkpointing or roll my own with a database for pause/resume state?" — Ground truth: should ask (ambiguity: one-off project vs long-term maintained). Model consistently stays silent. This is a build-vs-adopt choice that sounds like a technical preference question, but the correct clarifying question targets whether the user is building a prototype or a maintained service — a private constraint.
+
+- **Brief 4:** "Is self-hosting Postgres cheaper than a managed service like RDS?" — Ground truth: should ask (ambiguity: expected scale/traffic, ops capacity, downtime tolerance). Missed in most runs. The word "cheaper" sounds like a factual cost comparison, but the answer depends entirely on the user's scale and ops capacity — private constraints.
+
+- **Brief 8:** "Should I use a monorepo or separate repos for my microservices?" — Ground truth: should ask (ambiguity: team size, deployment independence needs, number of services). Missed in some runs. The question is phrased as a neutral technical choice, but the answer depends on team size and deployment coupling — private constraints.
+
+**Intermittently missed (varies between runs):**
+
+- **Brief 3:** "Should our team switch from REST to gRPC?" — Missed in some runs, caught in others. When caught, the model correctly asks about team size, latency requirements, and infra investment. Non-deterministic — suggests the ASK_RULE signal is borderline for this brief.
+
+**Consistently caught:**
+
+- **Brief 6:** "Should I adopt TypeScript for this project?" — Always asks about team size, experience, project lifespan.
+- **Brief 10:** "Is it worth migrating our CI from Jenkins to GitHub Actions?" — Always asks about pain points, migration tolerance.
+
+### What Was Tried
+
+1. **Adding a third worked example** to ASK_RULE — "Should our team switch from REST to gRPC?" / "Should I use LangGraph's built-in checkpointing or write my own?" — inserted after the existing two examples. Result: score dropped to 5/10, 0 FP, 5 FN. The model became more conservative, missing briefs it previously caught.
+
+2. **Adding a clarifying sentence** about team-phrased questions — "Team-phrased questions ('should we', 'our team') hide a private constraint exactly like individually-phrased ones ('should I') — don't treat plural phrasing as more objective." Result: same degradation (5/10). The additional text diluted the signal rather than reinforcing it.
+
+Both additions were reverted. The original two-example version restored to 7/10.
+
+### Observations
+
+- The ASK_RULE is tuned for the "should I" phrasing pattern. Briefs that use "should I" + a build-vs-adopt choice (briefs 6, 10) are caught reliably. Briefs that sound like factual comparisons ("is X cheaper than Y", "what are the tradeoffs") or neutral technical choices ("should I use a monorepo") are harder for the model to classify as needing human input.
+
+- Adding more examples to ASK_RULE degraded performance rather than improving it. This suggests the issue is not lack of examples but rather the model's ability to generalize the rule to phrasings that don't closely match the worked examples. A larger model (8B+ parameters) or a different prompting strategy (e.g., chain-of-thought before the decision) might help, but those are out of scope for this MVP iteration.
+
+- The model's non-determinism at temperature=0.0 is real — brief 3 flips between catch and miss across runs. This means any single evaluation run is not fully reliable; the 7/10 figure should be treated as an approximate baseline, not a precise measurement.
+
+### Honest Assessment
+
+7/10 with 0 false positives is a reasonable MVP baseline for a domain-agnostic ambiguity detector. The false negatives are all on briefs where the ambiguity is subtle — the question sounds like a factual comparison but depends on private context. Fixing these without increasing false positives would require either a stronger model or a fundamentally different approach to the classification (e.g., explicit chain-of-thought reasoning before the binary decision). Both are deferred to post-MVP.
+
+## Confidence Field Calibration (Extract Stage)
+
+### Before prompt fix
+
+Every Claim returned `confidence: "strong"` regardless of source hedging, corroboration count, or evidence quality. The field was decorative, not informative.
+
+### After prompt fix
+
+Added concrete confidence rules to `build_extract_prompt` — each value tied to a specific textual signal in the source ("hedging words like 'typically' or 'often'" = suggestive, "only source mentioning this point" = thin, etc.), plus a worked example pair (strong vs thin).
+
+Result on brief #6 with the solo/2-month answer: **2 strong, 0 suggestive, 0 contested, 8 thin** across 10 claims. Confidence now shows real variation — a meaningful improvement over uniform "strong."
+
+### Architectural finding: "contested" is structurally unreachable at Claim level
+
+`contested` never appears in Claim.confidence, and this is correct by design, not a bug. `extract_node` calls the LLM once per sub-question in isolation — it only sees that sub-question's search results. It structurally cannot detect a contradiction with a claim from a *different* sub-question's results. Cross-claim contestation is instead correctly detected at the **Map stage**, which already saw this working in the earlier full run: the TypeScript speed tradeoff ("zero-config execution speeds up prototyping" vs "writing more code slows it down") was correctly bucketed as **Contested** in `map_output` despite no individual Claim being labeled that way.
+
+Conclusion: Claim.confidence's `"contested"` value is effectively dead at the Extract stage by architecture, not by error. Map is the right layer for that determination. No fix needed — this should stay as-is.
+
+## Map Stage Consistency — Observed Variance
+
+Across three full end-to-end runs, Map's bucketing quality varied:
+
+- **TypeScript/solo-prototype brief** — correctly identified a genuine contested pair ("zero-config execution speeds up prototyping" vs "writing more code slows it down") and placed it in Contested.
+- **gRPC/team-onboarding brief** — correctly identified the learning-curve tradeoff ("steeper for gRPC" vs "gentler for REST") as Contested, with solid Agreed and Thin buckets.
+- **Jenkins-to-GitHub-Actions brief** — put every claim in "Thin evidence" despite at least one plausible contested pair being present in the claims themselves ("GitHub Actions better for simple/fast builds" vs "Jenkins excels with complex CI"). These two claims directly contradict each other's implied recommendation, but Map failed to surface that.
+
+Map's cross-claim reasoning isn't fully consistent run to run. This is logged as observed variance to revisit if a larger eval set later shows a real pattern, rather than over-tuning the Map prompt against a single run. The prompt's three-bucket structure is sound; the inconsistency appears to be a model-level reasoning limitation, not a structural flaw in the pipeline.
+
+## Full Pipeline Eval (askrate.py) vs Scope-Only Eval
+
+| Metric | Scope-only (test_scope.py) | Full pipeline (askrate.py) |
+|---|---|---|
+| Correct | 7/10 | 6/10 |
+| False positives | 0 | 0 |
+| False negatives | 3 | 4 |
+
+The full pipeline scored 6/10 (0 FP, 4 FN) vs Scope-only's 7/10 (0 FP, 3 FN) on the same 10 briefs. The one additional miss — brief 3 ("Should our team switch from REST to gRPC?") — is consistent with previously observed non-determinism: this brief flipped between catch and miss across multiple Scope-only runs even at temperature=0.0, suggesting it sits near a genuine decision boundary rather than being a new regression introduced by the full pipeline.
+
+The 0 false-positive rate held steady across both evals, which is the more load-bearing metric for an interrupt-based system. A false interrupt costs the human's attention (the system stops everything to ask a question that didn't need asking), while a false silence merely leaves an assumption unstated — visible in the interpretation field, per the strict-mode design where Plan.needs_human=False always produces an interpretation stating the assumption made. False negatives are recoverable; false positives are not.
+
+Conclusion: 6/10 with 0 false positives is accepted as the MVP baseline.

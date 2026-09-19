@@ -26,6 +26,9 @@ class BriefRequest(BaseModel):
 class BriefResponse(BaseModel):
     """Response after starting a new run."""
     thread_id: str = Field(description="Thread ID for tracking this run.")
+    status: str = Field(description="Current status: 'paused' or 'done'.")
+    pending_question: str = Field(description="Clarifying question if paused, empty string if done.")
+    map_output: str = Field(description="Final map output if done, empty string if paused.")
 
 
 class StatusResponse(BaseModel):
@@ -60,38 +63,41 @@ class AnswerResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Endpoints — placeholder wiring, TODO: connect to real graph once
-# cord.py / graph.py exist
+# Endpoints
 # ---------------------------------------------------------------------------
 
 @app.post("/briefs", response_model=BriefResponse)
 async def start_brief(req: BriefRequest):
     """Start a new research run."""
-    # TODO: wire to real graph once cord.py/graph.py exist
-    # Should: create a thread, invoke the graph with req.brief, return thread_id
-    thread_id = "placeholder-thread-id"
-    return BriefResponse(thread_id=thread_id)
+    import src.human as human
+    result = human.start_run(req.brief)
+    return BriefResponse(
+        thread_id=result["thread_id"],
+        status=result.get("status", "error"),
+        pending_question=result.get("question", ""),
+        map_output=result.get("map_output", ""),
+    )
 
 
 @app.get("/briefs/{thread_id}", response_model=StatusResponse)
 async def get_status(thread_id: str):
     """Get the current status of a research run."""
-    # TODO: wire to real graph once cord.py/graph.py exist
-    # Should: load checkpoint for thread_id, inspect state, return status
+    import src.human as human
+    result = human.get_status(thread_id)
     return StatusResponse(
-        status="running",
-        pending_question="",
-        map_output="",
+        status=result.get("status", "not_found"),
+        pending_question=result.get("question", ""),
+        map_output=result.get("map_output", ""),
     )
 
 
 @app.post("/briefs/{thread_id}/answer", response_model=AnswerResponse)
 async def submit_answer(thread_id: str, req: AnswerRequest):
     """Submit a human answer and resume the run."""
-    # TODO: wire to real graph once cord.py/graph.py exist
-    # Should: inject req.answer into checkpoint, resume graph, return new status
+    import src.human as human
+    result = human.submit_answer(thread_id, req.answer)
     return AnswerResponse(
-        status="running",
-        pending_question="",
-        map_output="",
+        status=result.get("status", "error"),
+        pending_question=result.get("question", ""),
+        map_output=result.get("map_output", ""),
     )

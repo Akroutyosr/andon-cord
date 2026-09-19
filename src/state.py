@@ -44,6 +44,14 @@ class Claim(BaseModel):
     )
 
 
+class ClaimList(BaseModel):
+    """One or more claims extracted from search results for a single sub-question."""
+
+    claims: list[Claim] = Field(
+        description="One or more claims. Can be empty if the results didn't answer anything."
+    )
+
+
 class ResearchTask(TypedDict):
     """A single sub-question dispatched to the researcher node."""
 

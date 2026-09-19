@@ -1,0 +1,87 @@
+import sqlite3
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from src import cord
+from src.config import (
+    DB_PATH,
+    MAX_TOKENS_EXTRACT,
+    MAX_TOKENS_MAP,
+    MAX_TOKENS_SCOPE,
+    structured,
+    make_llm,
+)
+from src.prompts import build_extract_prompt, build_map_prompt, build_scope_prompt
+from src.search import web_search
+from src.state import Claim, ClaimList, Plan, ResearchState
+
+
+# ---------------------------------------------------------------------------
+# Nodes
+# ---------------------------------------------------------------------------
+
+def scope_node(state: ResearchState) -> dict:
+    """Scope stage: interpret the brief, decide whether to pull the cord."""
+    prompt = build_scope_prompt(state["brief"], state.get("clarifications", []))
+    llm = structured(Plan, MAX_TOKENS_SCOPE)
+    plan: Plan = llm.invoke(prompt)
+    return {
+        "interpretation": plan.interpretation,
+        "sub_questions": plan.sub_questions,
+        "needs_human": plan.needs_human,
+        "question": plan.question,
+    }
+
+
+def extract_node(state: ResearchState) -> dict:
+    """Extract stage: search each sub-question, pull one or more claims from results."""
+    all_claims: list[dict] = []
+    for q in state.get("sub_questions", []):
+        try:
+            results = web_search(q)
+            prompt = build_extract_prompt(q, results)
+            llm = structured(ClaimList, MAX_TOKENS_EXTRACT)
+            result: ClaimList = llm.invoke(prompt)
+            all_claims.extend(c.model_dump() for c in result.claims)
+        except Exception as e:
+            print(f"[extract_node] failed for sub-question '{q}': {e}")
+    return {"claims": all_claims}
+
+
+def map_node(state: ResearchState) -> dict:
+    """Map stage: organize claims into agreed / contested / thin evidence."""
+    prompt = build_map_prompt(state.get("claims", []))
+    llm = make_llm(MAX_TOKENS_MAP)
+    resp = llm.invoke(prompt)
+    return {"map_output": resp.content}
+
+
+# ---------------------------------------------------------------------------
+# Router
+# ---------------------------------------------------------------------------
+
+def route_after_scope(state: ResearchState) -> str:
+    """Route to 'ask' if the cord should be pulled, else 'extract'."""
+    if state.get("needs_human") and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
+        return "ask"
+    return "extract"
+
+
+# ---------------------------------------------------------------------------
+# Graph
+# ---------------------------------------------------------------------------
+
+graph = StateGraph(ResearchState)
+graph.add_node("scope", scope_node)
+graph.add_node("ask", cord.ask_scope)
+graph.add_node("extract", extract_node)
+graph.add_node("map", map_node)
+
+graph.add_edge(START, "scope")
+graph.add_conditional_edges("scope", route_after_scope, {"ask": "ask", "extract": "extract"})
+graph.add_edge("ask", "scope")
+graph.add_edge("extract", "map")
+graph.add_edge("map", END)
+
+app = graph.compile(checkpointer=SqliteSaver(sqlite3.connect(str(DB_PATH), check_same_thread=False)))

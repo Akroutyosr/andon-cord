@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "brief": "Should I use LangGraph's checkpointing or roll my own with a database for pause/resume state?",
+    "should_ask": true,
+    "expected_ambiguity": "one-off project vs long-term maintained, and whether swapping the underlying framework later matters"
+  },
+  {
+    "id": 2,
+    "brief": "What are the tradeoffs between REST and gRPC?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 3,
+    "brief": "Should our team switch from REST to gRPC?",
+    "should_ask": true,
+    "expected_ambiguity": "team size, existing latency requirements, current infra investment"
+  },
+  {
+    "id": 4,
+    "brief": "Is self-hosting Postgres cheaper than a managed service like RDS?",
+    "should_ask": true,
+    "expected_ambiguity": "expected scale/traffic, whether the team has ops capacity, risk tolerance for downtime"
+  },
+  {
+    "id": 5,
+    "brief": "What is the difference between SQL and NoSQL databases?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 6,
+    "brief": "Should I adopt TypeScript for this project?",
+    "should_ask": true,
+    "expected_ambiguity": "team size and experience, project lifespan, whether it's a solo prototype or shared codebase"
+  },
+  {
+    "id": 7,
+    "brief": "What's the current state of the art in vector databases?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 8,
+    "brief": "Should I use a monorepo or separate repos for my microservices?",
+    "should_ask": true,
+    "expected_ambiguity": "team size, deployment independence needs, how many services exist today"
+  },
+  {
+    "id": 9,
+    "brief": "How does OAuth 2.0 differ from OAuth 1.0?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 10,
+    "brief": "Is it worth migrating our CI from Jenkins to GitHub Actions?",
+    "should_ask": true,
+    "expected_ambiguity": "current pain points, team's GitHub usage elsewhere, migration effort tolerance vs current stability"
+  }
+]
