@@ -51,7 +51,18 @@ def extract_node(state: ResearchState) -> dict:
 
 def map_node(state: ResearchState) -> dict:
     """Map stage: organize claims into agreed / contested / thin evidence."""
-    prompt = build_map_prompt(state.get("claims", []))
+    claims = state.get("claims", [])
+    if not claims:
+        return {
+            "map_output": (
+                "## No evidence found\n\n"
+                "No claims could be extracted for this brief's sub-questions. This "
+                "usually means the sub-questions were about private/internal facts "
+                "rather than something searchable — often a sign the system should "
+                "have asked a clarifying question instead of proceeding."
+            )
+        }
+    prompt = build_map_prompt(claims)
     llm = make_llm(MAX_TOKENS_MAP)
     resp = llm.invoke(prompt)
     return {"map_output": resp.content}
