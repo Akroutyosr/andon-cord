@@ -12,9 +12,9 @@ from src.config import (
     structured,
     make_llm,
 )
-from src.prompts import build_extract_prompt, build_map_prompt, build_scope_prompt
+from src.prompts import build_extract_prompt, build_map_critic_prompt, build_map_prompt, build_scope_prompt
 from src.search import web_search
-from src.state import Claim, ClaimList, Plan, ResearchState
+from src.state import Claim, ClaimList, MapCritique, Plan, ResearchState
 
 
 # ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ def extract_node(state: ResearchState) -> dict:
 
 
 def map_node(state: ResearchState) -> dict:
-    """Map stage: organize claims into agreed / contested / thin evidence."""
+    """Map stage: organize claims, then run a critic pass to catch miscategorizations."""
     claims = state.get("claims", [])
     if not claims:
         return {
@@ -62,10 +62,29 @@ def map_node(state: ResearchState) -> dict:
                 "have asked a clarifying question instead of proceeding."
             )
         }
+
+    # First pass
     prompt = build_map_prompt(claims)
     llm = make_llm(MAX_TOKENS_MAP)
-    resp = llm.invoke(prompt)
-    return {"map_output": resp.content}
+    draft_map = llm.invoke(prompt).content
+
+    # Critic pass (best-effort, never blocks the pipeline)
+    try:
+        critic_llm = structured(MapCritique, 400)
+        critique: MapCritique = critic_llm.invoke(
+            build_map_critic_prompt(claims, draft_map)
+        )
+        if critique.needs_revision:
+            revised_prompt = build_map_prompt(claims) + (
+                f"\n\nA reviewer flagged: {critique.issues}\n"
+                "Revise the categorization accordingly."
+            )
+            revised = llm.invoke(revised_prompt).content
+            return {"map_output": revised}
+    except Exception:
+        pass
+
+    return {"map_output": draft_map}
 
 
 # ---------------------------------------------------------------------------

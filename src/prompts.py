@@ -116,3 +116,35 @@ def build_map_prompt(all_claims: list[dict]) -> str:
         parts.append(f"   Confidence: {c.get('confidence', '')}")
 
     return "\n".join(parts)
+
+
+def build_map_critic_prompt(claims: list[dict], draft_map: str) -> str:
+    """Assemble the Map critic prompt — checks for miscategorized claims."""
+    parts = [
+        "You are a fact-checker reviewing a Map output. Below are the original claims "
+        "and the draft map. Check TWO things:",
+        "",
+        "1. Are there any two claims in the ORIGINAL list that directly disagree "
+        "(one says X, another says not-X or a meaningfully opposing claim) that the "
+        "draft placed in 'Agreed' or 'Thin evidence' instead of 'Contested'?",
+        "",
+        "2. Are there any claims placed in 'Contested' that don't actually have a "
+        "real opposing claim in the original list (a false contest)?",
+        "",
+        "Original claims:",
+    ]
+
+    for i, c in enumerate(claims, 1):
+        parts.append(f"  {i}. {c.get('text', '')}")
+
+    parts.append("")
+    parts.append("Draft map_output:")
+    parts.append(draft_map)
+    parts.append("")
+    parts.append(
+        "If both checks pass (no miscategorizations), set needs_revision to False "
+        "and issues to empty string. If a real problem was found, set needs_revision "
+        "to True and describe the specific claims and what's wrong in issues."
+    )
+
+    return "\n".join(parts)

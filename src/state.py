@@ -52,6 +52,17 @@ class ClaimList(BaseModel):
     )
 
 
+class MapCritique(BaseModel):
+    """Critic pass output: checks whether the Map draft miscategorized any claims."""
+
+    needs_revision: bool = Field(
+        description="True only if a genuine miscategorization was found."
+    )
+    issues: str = Field(
+        description="Description of what's wrong and which claims are involved. Empty string if needs_revision is False."
+    )
+
+
 class ResearchTask(TypedDict):
     """A single sub-question dispatched to the researcher node."""
 
