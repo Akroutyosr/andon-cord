@@ -6,15 +6,16 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from src import cord
 from src.config import (
     DB_PATH,
+    MAX_TOKENS_ADVISE,
     MAX_TOKENS_EXTRACT,
     MAX_TOKENS_MAP,
     MAX_TOKENS_SCOPE,
     structured,
     make_llm,
 )
-from src.prompts import build_extract_prompt, build_map_critic_prompt, build_map_prompt, build_scope_prompt
+from src.prompts import build_advise_prompt, build_extract_prompt, build_map_critic_prompt, build_map_prompt, build_scope_prompt
 from src.search import web_search
-from src.state import Claim, ClaimList, MapCritique, Plan, ResearchState
+from src.state import Advice, Claim, ClaimList, MapCritique, Plan, ResearchState
 
 
 # ---------------------------------------------------------------------------
@@ -85,6 +86,25 @@ def map_node(state: ResearchState) -> dict:
         pass
 
     return {"map_output": draft_map}
+
+
+def advise_node(state: ResearchState) -> dict:
+    """Advise stage: write explanation, options, and optional follow-up question."""
+    prompt = build_advise_prompt(
+        state.get("brief", ""),
+        state.get("interpretation", ""),
+        state.get("map_output", ""),
+        state.get("clarifications", []),
+    )
+    llm = structured(Advice, MAX_TOKENS_ADVISE)
+    advice: Advice = llm.invoke(prompt)
+    return {
+        "advice_explanation": advice.explanation,
+        "advice_options": advice.options,
+        "advice_needs_human": advice.needs_human,
+        "advice_question": advice.question,
+        "advice_plan": advice.plan,
+    }
 
 
 # ---------------------------------------------------------------------------

@@ -63,6 +63,35 @@ class MapCritique(BaseModel):
     )
 
 
+class Advice(BaseModel):
+    """Advise stage output: explanation, options, and optional follow-up question."""
+
+    explanation: str = Field(
+        description="2-4 sentences, plain language, summarizing the landscape for someone new to it. Must reference actual map_output content, not generic filler."
+    )
+    options: list[str] = Field(
+        description="Each string names one direction plus the tradeoff it rests on, grounded in specific claims from map_output. 2-3 options typical."
+    )
+    needs_human: bool = Field(
+        description=(
+            "TRUE only if choosing between options requires knowing the human's private "
+            "priority that cannot be inferred from the brief or prior clarifications."
+        )
+    )
+    question: str = Field(
+        description=(
+            "Single question naming the exact priority to settle. "
+            "Empty string when needs_human is False."
+        )
+    )
+    plan: str = Field(
+        description=(
+            "Concrete next steps, conditioned on an assumption if needs_human is False. "
+            "Empty string if needs_human is True (plan comes after the human answers)."
+        )
+    )
+
+
 class ResearchTask(TypedDict):
     """A single sub-question dispatched to the researcher node."""
 
@@ -84,3 +113,8 @@ class ResearchState(TypedDict, total=False):
     claims: Annotated[list[dict], operator.add]
     clarifications: Annotated[list[dict], operator.add]
     map_output: str
+    advice_explanation: str
+    advice_options: list[str]
+    advice_needs_human: bool
+    advice_question: str
+    advice_plan: str

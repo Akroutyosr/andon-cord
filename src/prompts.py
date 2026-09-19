@@ -148,3 +148,54 @@ def build_map_critic_prompt(claims: list[dict], draft_map: str) -> str:
     )
 
     return "\n".join(parts)
+
+
+def build_advise_prompt(
+    brief: str, interpretation: str, map_output: str, clarifications: list[dict]
+) -> str:
+    """Assemble the full Advise-stage user message."""
+    parts = [
+        "You are a research advisor. The team has already scoped the question, searched "
+        "the web, extracted claims, and organized them into a landscape map. Your job is "
+        "to write a concise advisory response grounded specifically in the map_output's "
+        "Agreed, Contested, and Thin-evidence sections — not generic advice.",
+        "",
+        f"Original brief:\n{brief}",
+        "",
+        f"Scope interpretation (what assumption was made):\n{interpretation}",
+        "",
+        f"Landscape map:\n{map_output}",
+        "",
+    ]
+
+    if clarifications:
+        parts.append("Prior clarifications:")
+        for c in clarifications:
+            parts.append(f"Q: {c['text']}")
+            parts.append(f"A: {c['answer']}")
+        parts.append("")
+    else:
+        parts.append("No prior clarifications yet.\n")
+
+    parts.append(
+        "Write your response as an Advice object with: explanation (2-4 sentences "
+        "summarizing the landscape, referencing specific claims), options (each naming "
+        "a direction plus its tradeoff, grounded in map_output), needs_human (whether "
+        "choosing between options requires a private priority you can't infer), question "
+        "(if needs_human is True, one question naming the exact priority to settle; "
+        "otherwise empty string), and plan (concrete next steps conditioned on an "
+        "assumption if needs_human is False, or empty string if needs_human is True).\n"
+    )
+    parts.append(ASK_RULE)
+    parts.append("")
+    parts.append(
+        "Here, the private fact you might be missing is which option's tradeoff "
+        "the requester actually cares more about — not a scoping detail, since that "
+        "was already resolved before research began."
+    )
+    parts.append("")
+    parts.append(
+        "If you already have an answer from the human above, use it and do not ask again."
+    )
+
+    return "\n".join(parts)
