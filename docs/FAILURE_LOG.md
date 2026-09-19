@@ -133,3 +133,11 @@ Extended the eval set with 5 project-management/product-ownership briefs — WIT
 Result: **5/5 correct, 0 false positives.** All three ambiguous PM briefs correctly triggered a cord-pull, both searchable controls correctly stayed silent. Combined with the original 10 engineering briefs (7/10, same known misses on briefs 1/4/8), the full 15-brief eval set scores 12/15 with 0 false positives.
 
 The ASK_RULE's domain-agnostic design is validated — "should we" / "should I" patterns trigger the same way whether the topic is gRPC adoption or sprint planning. The model correctly distinguishes "this depends on your situation" from "this is a factual question" across both engineering and product-management domains without any domain-specific prompting.
+
+## Advise Stage — Non-Redundant Second Cord-Pull, Validated
+
+Tested `advise_node` against the real TypeScript brief (solo developer, 2-month prototype — a fact already resolved at the Scope stage). Result: `needs_human` came back True, with a question targeting speed-vs-safety priority ("Do you prioritize faster development speed or fewer runtime bugs for this 2-month solo prototype?") — a genuinely different private fact than what Scope had already resolved (who/how-long). The question was grounded directly in map_output's real Contested section (the speed-vs-safety tradeoff), not generic.
+
+This confirms Advise correctly distinguishes "a clarification exists in history" from "this specific strategic choice is settled" — it does not just default to silence because some prior answer exists. Combined with the earlier gRPC test (`needs_human`: False, correctly using the prior answer to settle the strategic choice without re-asking), Advise now has validated behavior on both branches: it asks when the prior answer doesn't cover the new decision, and stays silent and produces a concrete plan when it does.
+
+This is the same ASK_RULE, reused at a second, later decision point in the pipeline, functioning correctly on both real test cases — not just Scope's original scoping decision.
