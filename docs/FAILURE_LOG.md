@@ -171,3 +171,38 @@ Neither check raises an exception. A schema inconsistency doesn't crash a run �
 ### Philosophy
 
 This trades "prove it can't happen" for "guarantee it can't happen silently." For a non-deterministic model, the former is impossible — you can run the same inputs a hundred times and get a different tail-case on run 101. The latter is enforceable with three lines of conditional logging. The system's failure modes stay visible and auditable rather than invisible, which is the more honest and practical outcome for an MVP operating against a non-deterministic backend.
+
+## ASK_RULE Third Worked Example — Successful, Narrow Fix
+
+### Blind spot identified
+
+Brief 16 ("Do a competitive comparison for our product") was consistently NOT triggering ambiguity detection across 3/3 repeated runs. The model treated it as a request where it could assume "it is a software product in a known market segment" and proceed — despite "our product" being an unspecified referent and "competitive comparison" requiring a competitor list that depends entirely on private context.
+
+This is a distinct pattern from the existing two worked examples, which both use "Should I..." question phrasing. Brief 16 is an imperative instruction — "Do X" — not a question. The ASK_RULE's concrete check ("read the brief for a word or phrase that silently assumes something about the requester's own world") does cover "our," but the model wasn't applying it to imperative framing. The pattern was reproducible, not borderline.
+
+### Fix applied
+
+Added exactly ONE new worked example to ASK_RULE's "Pull the cord" section, targeting the imperative/missing-referent pattern specifically:
+
+> "Do a competitive comparison for our product" → which competitors matter to you, and what does your product do — neither is stated.
+
+No other sentence, clarifying note, or second example was added. This is the opposite of the earlier failed attempt (Step 4 in this log), which added a worked example PLUS a clarifying sentence about team-phrased questions simultaneously, causing a regression from 7/10 to 5/10. The discipline here is one narrow change, test immediately.
+
+### Result
+
+19-brief eval improved from 13/19 to 15/19, with 0 false positives maintained and zero regressions on any previously-correct brief:
+
+- **Brief 16:** ✗ → ✓ (the targeted fix — model now asks "Which specific product are you referring to and which competitors...")
+- **Brief 10:** ✗ → ✓ (bonus catch — Jenkins to GitHub Actions, previously an inconsistent/borderline miss, now consistently caught)
+- **All 4 searchable controls (12, 14, 17, 19):** held at ✓
+- **All 5 "should we/should I" briefs (3, 6, 11, 13, 15):** held at ✓
+
+The bonus catch on brief 10 is notable: it suggests the new example sharpened the model's general pattern recognition for "should I" briefs with missing private context, not just memorized brief 16 specifically. One worked example improved generalization across a different phrasing pattern.
+
+### Remaining gap
+
+Brief 18 ("Should we position against the market leader on price or on features?") remains a separate, distinct miss. It uses question phrasing like the working examples, but the private fact it hides — our own product's cost structure and feature maturity relative to a competitor — is one level more indirect than the existing examples' constraints (team size, timeline, budget). The fix that closed brief 16 doesn't address this pattern; it would require an example targeting abstract strategic choices where the answer depends on unstated competitive positioning. This is logged as a not-yet-addressed gap.
+
+### Methodology validation
+
+The "one narrow change, test immediately" discipline is now validated twice — once as a cautionary tale (the failed 3-in-1 edit that regressed from 7/10 to 5/10) and once as a successful pattern (this edit, 13/19 → 15/19 with 0 regressions). This is a real, demonstrable methodology for safely evolving a prompt-based rule without silent regressions: isolate the pattern, add exactly one example targeting it, run the full eval set, and verify no previously-correct briefs broke. The eval set is the safety net that makes prompt changes auditable rather than hopeful.
