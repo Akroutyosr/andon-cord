@@ -98,6 +98,21 @@ def advise_node(state: ResearchState) -> dict:
     )
     llm = structured(Advice, MAX_TOKENS_ADVISE)
     advice: Advice = llm.invoke(prompt)
+
+    # Consistency checks
+    if not advice.needs_human and not advice.plan.strip():
+        print(
+            "[INCONSISTENCY] needs_human=False but plan is empty. "
+            f"Advice: explanation={advice.explanation!r} options={advice.options} "
+            f"needs_human={advice.needs_human} question={advice.question!r} plan={advice.plan!r}"
+        )
+    if advice.needs_human and advice.plan.strip():
+        print(
+            "[INCONSISTENCY] needs_human=True but plan is non-empty. "
+            f"Advice: explanation={advice.explanation!r} options={advice.options} "
+            f"needs_human={advice.needs_human} question={advice.question!r} plan={advice.plan!r}"
+        )
+
     return {
         "advice_explanation": advice.explanation,
         "advice_options": advice.options,

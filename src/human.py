@@ -29,6 +29,15 @@ def _result_shape(thread_id: str, state) -> dict:
         paused_at = "advise"
         question = vals.get("advice_question", "")
 
+    # Consistency check: paused_at="" means status="done", but if
+    # advice_needs_human was True the pause was silently swallowed.
+    if not paused_at and vals.get("advice_needs_human"):
+        print(
+            "[INCONSISTENCY] paused_at is empty (status will be 'done') but "
+            "advice_needs_human is True — a pause at the Advise stage was "
+            f"silently swallowed. state keys: {list(vals.keys())}"
+        )
+
     return {
         "thread_id": thread_id,
         "status": "paused" if paused_at else "done",

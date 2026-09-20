@@ -141,3 +141,33 @@ Tested `advise_node` against the real TypeScript brief (solo developer, 2-month 
 This confirms Advise correctly distinguishes "a clarification exists in history" from "this specific strategic choice is settled" — it does not just default to silence because some prior answer exists. Combined with the earlier gRPC test (`needs_human`: False, correctly using the prior answer to settle the strategic choice without re-asking), Advise now has validated behavior on both branches: it asks when the prior answer doesn't cover the new decision, and stays silent and produces a concrete plan when it does.
 
 This is the same ASK_RULE, reused at a second, later decision point in the pipeline, functioning correctly on both real test cases — not just Scope's original scoping decision.
+
+## Advise Schema-Consistency Tripwire
+
+### What happened
+
+One API test run returned `status="done"` with `advice_options` populated (two options) but `advice_plan` empty (`""`) — a combination that shouldn't occur under the Advice schema's strict-mode rules. When `needs_human=False` (which is what "done" implies), the model must produce a concrete plan; the plan is the entire point of a completed Advise stage. An empty plan with populated options and explanation is a partial output — the model wrote the rationale and choices but not the action item.
+
+The prior graph-level integration test on the same brief (TypeScript, solo/2-month answer) had produced a full plan ("Assume you adopt TypeScript. 1) Set up a minimal tsconfig..."), so this was not a systematic failure — it was a single run where the model's structured output returned an empty string for the plan field while filling the other three fields correctly.
+
+### Reproducibility
+
+Three follow-up re-runs of the same brief through the full API flow all landed on `needs_human=True` at the Advise stage (the correct, non-contradictory case: plan empty is correct when needs_human is True). The original inconsistent combination — `needs_human=False` + empty plan — did not recur in this sample. This is genuine model non-determinism: the same inputs produce different structured-output behavior across runs, and the inconsistent case sits on a low-probability tail of the distribution.
+
+Chasing a non-deterministic edge case to forced reproduction is not a productive use of time for an MVP. The failure mode is real but intermittent, and the fix is structural, not behavioral.
+
+### Permanent fix: consistency tripwires
+
+Rather than prove the inconsistency can't happen (impossible with a non-deterministic model), added permanent consistency checks that make it impossible for the inconsistency to happen *silently*:
+
+1. **`advise_node` (src/graph.py):** After the model returns its Advice object, two explicit checks:
+   - `needs_human=False` + `plan.strip()=""` → prints `[INCONSISTENCY]` with the full Advice object. This catches the exact case observed: plan missing when it shouldn't be.
+   - `needs_human=True` + `plan.strip()!=""` → prints `[INCONSISTENCY]`. This catches the inverse: a plan appearing before the human has answered, which would be a premature output.
+
+2. **`_result_shape` (src/human.py):** When `paused_at=""` (meaning status will be "done"), checks if `advice_needs_human` was True in the underlying state. If so, prints `[INCONSISTENCY]` — a pending pause was silently swallowed as "done", which is a routing bug, not a model variance.
+
+Neither check raises an exception. A schema inconsistency doesn't crash a run — it produces a degraded output (missing plan, or an extra plan), which is still better than no output at all. The loud `[INCONSISTENCY]` marker ensures the violation is visible in any test output or log, making it auditable without being fatal.
+
+### Philosophy
+
+This trades "prove it can't happen" for "guarantee it can't happen silently." For a non-deterministic model, the former is impossible — you can run the same inputs a hundred times and get a different tail-case on run 101. The latter is enforceable with three lines of conditional logging. The system's failure modes stay visible and auditable rather than invisible, which is the more honest and practical outcome for an MVP operating against a non-deterministic backend.
