@@ -16,7 +16,8 @@ existing commitments) that changes the answer completely.
 
 Pull the cord: "Should I switch to gRPC" → for what team size, what latency requirement, what \
 existing infra? / "Is LangGraph worth it for this" → for a one-off project or something you'll \
-maintain for years?
+maintain for years? / "Do a competitive comparison for our product" → which competitors matter \
+to you, and what does your product do — neither is stated.
 Do not pull the cord: "What are gRPC's tradeoffs vs REST?" ← public, go search / "Does LangGraph \
 support checkpointing?" ← public, just look it up / "How long should the report be?" ← a \
 preference, not a blocker.

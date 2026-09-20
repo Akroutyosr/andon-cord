@@ -88,5 +88,29 @@
     "brief": "Should I hire a contractor or a full-time employee for this role?",
     "should_ask": true,
     "expected_ambiguity": "budget certainty, expected duration of the need, how critical long-term institutional knowledge is for this specific role"
+  },
+  {
+    "id": 16,
+    "brief": "Do a competitive comparison for our product.",
+    "should_ask": true,
+    "expected_ambiguity": "which competitors specifically matter, and what our own product actually does/targets, since neither is stated"
+  },
+  {
+    "id": 17,
+    "brief": "What pricing model does Notion use?",
+    "should_ask": false,
+    "expected_ambiguity": ""
+  },
+  {
+    "id": 18,
+    "brief": "Should we position against the market leader on price or on features?",
+    "should_ask": true,
+    "expected_ambiguity": "our own product's actual cost structure and current feature maturity relative to the leader — whether we can credibly compete on either axis"
+  },
+  {
+    "id": 19,
+    "brief": "What's the typical freemium-to-paid conversion rate in B2B SaaS?",
+    "should_ask": false,
+    "expected_ambiguity": ""
   }
 ]
