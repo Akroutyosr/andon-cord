@@ -206,3 +206,31 @@ Brief 18 ("Should we position against the market leader on price or on features?
 ### Methodology validation
 
 The "one narrow change, test immediately" discipline is now validated twice — once as a cautionary tale (the failed 3-in-1 edit that regressed from 7/10 to 5/10) and once as a successful pattern (this edit, 13/19 → 15/19 with 0 regressions). This is a real, demonstrable methodology for safely evolving a prompt-based rule without silent regressions: isolate the pattern, add exactly one example targeting it, run the full eval set, and verify no previously-correct briefs broke. The eval set is the safety net that makes prompt changes auditable rather than hopeful.
+
+## End-to-End API Verification — Both Advise Branches Confirmed
+
+Ran the full pipeline through the real FastAPI endpoints (not internal graph calls, not curl scripts against human.py directly) across three separate attempts to verify the complete 6-stage pipeline's interrupt mechanism over actual HTTP.
+
+### Attempt 1: TypeScript brief — Advise pauses, Scope stays silent
+
+POST /briefs with "Should I adopt TypeScript for this project?" — Scope returned needs_human=False (stayed silent, assumed a software product in a known market segment). Graph proceeded through Extract, Map, and into Advise, which paused with needs_human=True, asking about speed-vs-safety priority. Resumed with the solo-prototype answer. Advise completed with a full plan conditioned on the stated priority. GET /briefs/{thread_id} after completion returned identical, stable state — no error, no reset.
+
+This confirmed the Advise pause works correctly over HTTP when Scope happens to stay silent on the same run.
+
+### Attempt 2: TypeScript brief — Scope pauses, Advise also pauses (two-pause path)
+
+Same brief, different run. This time Scope returned needs_human=True (paused at the Scope stage). Resumed with the project-constraints answer. Graph proceeded through Extract, Map, and into Advise, which paused a second time with needs_human=True (asking about speed-vs-safety — a genuinely different private fact than what Scope resolved). Resumed with the priority answer. Advise completed with a full plan. This was the two-pause-in-one-run sequence, confirmed working over real HTTP — the same behavior previously proven only at the internal graph level.
+
+### Attempt 3: gRPC brief — Scope pauses, Advise stays silent
+
+POST /briefs with "Should our team switch from REST to gRPC?" — Scope paused correctly (needs_human=True). Resumed with "Team of 4, current latency is fine, main concern is onboarding new hires quickly." Graph proceeded through Extract, Map, and into Advise, which correctly stayed silent (needs_human=False) and produced a full plan directly conditioned on the onboarding priority. The Scope-stage answer already resolved the exact tradeoff Advise would have asked about — no redundant second question.
+
+This confirmed the other Advise branch: staying silent when a prior answer already covers the private fact, producing a concrete plan without a redundant interrupt.
+
+### Consistency checks
+
+Across all three attempts, zero [INCONSISTENCY] warnings fired. The tripwires added in the earlier section did not trigger — the model's structured output was schema-compliant on every pass.
+
+### Conclusion
+
+The two genuinely distinct Advise behaviors — pausing when a new private fact is needed, and staying silent when a prior answer already covers it — are both confirmed working correctly over the real HTTP API, not just at the internal graph level. Combined with the earlier graph-level proof of the full two-pause-in-one-run sequence, this constitutes full end-to-end verification of the 6-stage pipeline's interrupt mechanism. The backend is considered verified and stable.
