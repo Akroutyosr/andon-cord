@@ -1,6 +1,6 @@
 # Andon Cord
 
-**An AI research team that knows the difference between "I can find that myself" and "only you can tell me that" — and interrupts you only for the second kind.**
+**An AI research team that knows the difference between "I can find that myself" and "only you can tell me that" and interrupts you only for the second kind.**
 
 Most agent systems fail in one of two predictable ways: they ask permission for everything (exhausting, defeats the point of automation), or they guess at everything (confident, and quietly wrong whenever the missing fact was something only *you* knew). Andon Cord is built around a single, testable rule that decides which of those two things to do — and it's tuned so it rarely has to interrupt at all.
 
