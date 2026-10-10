@@ -2,9 +2,9 @@
 
 **An AI research team that knows the difference between "I can find that myself" and "only you can tell me that" and interrupts you only for the second kind.**
 
-Most agent systems fail in one of two predictable ways: they ask permission for everything (exhausting, defeats the point of automation), or they guess at everything (confident, and quietly wrong whenever the missing fact was something only *you* knew). Andon Cord is built around a single, testable rule that decides which of those two things to do — and it's tuned so it rarely has to interrupt at all.
+Most agent systems fail in one of two predictable ways: they ask permission for everything (exhausting, defeats the point of automation), or they guess at everything (confident, and quietly wrong whenever the missing fact was something only *you* knew). Andon Cord is built around a single, testable rule that decides which of those two things to do and it's tuned so it rarely has to interrupt at all.
 
-> Named after the andon cord on a Toyota assembly line: any worker can pull it, and the whole line stops until someone helps. The rule is the point — pull it when you hit something you genuinely can't resolve alone, not because the job is slow or you're curious. A cord pulled for everything is a line that never runs.
+> Named after the andon cord on a Toyota assembly line: any worker can pull it, and the whole line stops until someone helps. The rule is the point: pull it when you hit something you genuinely can't resolve alone, not because the job is slow or you're curious. A cord pulled for everything is a line that never runs.
 
 ---
 
@@ -12,7 +12,7 @@ Most agent systems fail in one of two predictable ways: they ask permission for 
 
 Before doing anything, the system checks one thing:
 
-> *Is the fact I'm missing private to this person — their team, their budget, their priority — or could a search answer it?*
+> *Is the fact I'm missing private to this person, their team, their budget, their priority or could a search answer it?*
 > **Private → stop and ask, once.** **Searchable → never ask, just go find it.**
 
 This single rule (`ASK_RULE`) is copy-pasted byte-identical everywhere it's used in the pipeline. It was never customized per domain — the entire point of this project is testing whether one rule, tuned on a handful of worked examples, actually generalizes.
@@ -36,18 +36,18 @@ flowchart LR
 
 Six stages, two independent points where the system can pause:
 
-1. **Scope** — reads the brief, decides if something is ambiguous in a way only the requester can resolve. If so, it stops here — the cheapest possible place, before any work is wasted.
-2. **Find** — searches the web for each sub-question.
-3. **Extract** — pulls claims from search results, each with a real source and a supporting quote, tagged with a calibrated confidence level (strong / suggestive / thin).
-4. **Map** — organizes claims into three buckets: **Agreed**, **Contested**, **Thin evidence** — plus a self-check pass (a second, cheap LLM call that reviews the first draft against the original claims and corrects real miscategorizations).
-5. **Advise** — turns the map into a plain-language explanation and a set of options with tradeoffs.
-6. A second, independent application of the same rule: if choosing between those options depends on a private priority that hasn't been settled yet, **Advise pauses too** — a genuinely different question than Scope's, not a repeat of it. If the priority was already given earlier in the conversation, it's reused, and Advise produces a concrete plan without asking again.
+1. **Scope** reads the brief, decides if something is ambiguous in a way only the requester can resolve. If so, it stops here — the cheapest possible place, before any work is wasted.
+2. **Find** searches the web for each sub-question.
+3. **Extract** pulls claims from search results, each with a real source and a supporting quote, tagged with a calibrated confidence level (strong / suggestive / thin).
+4. **Map** organizes claims into three buckets: **Agreed**, **Contested**, **Thin evidence** plus a self-check pass (a second, cheap LLM call that reviews the first draft against the original claims and corrects real miscategorizations).
+5. **Advise** : turns the map into a plain-language explanation and a set of options with tradeoffs.
+6. A second, independent application of the same rule: if choosing between those options depends on a private priority that hasn't been settled yet, **Advise pauses too** : a genuinely different question than Scope's, not a repeat of it. If the priority was already given earlier in the conversation, it's reused, and Advise produces a concrete plan without asking again.
 
-When the system pauses, the whole run freezes to a SQLite checkpoint. You can close your laptop and come back tomorrow — answering the question resumes the run from exactly where it stopped, with nothing re-done.
+When the system pauses, the whole run freezes to a SQLite checkpoint. You can close your laptop and come back tomorrow answering the question resumes the run from exactly where it stopped, with nothing re-done.
 
 ## Proof: one question changes everything downstream
 
-Same brief — *"Should our team switch from REST to gRPC?"* — run twice: once answered normally, once with the cord forcibly disabled.
+Same brief *"Should our team switch from REST to gRPC?"* run twice: once answered normally, once with the cord forcibly disabled.
 
 **Answered** ("main concern is onboarding new hires quickly"): the report leans entirely on learning-curve and onboarding-difficulty claims, and the final plan is built around that priority.
 
