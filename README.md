@@ -36,7 +36,7 @@ flowchart LR
 
 Six stages, two independent points where the system can pause:
 
-1. **Scope** reads the brief, decides if something is ambiguous in a way only the requester can resolve. If so, it stops here — the cheapest possible place, before any work is wasted.
+1. **Scope** reads the brief, decides if something is ambiguous in a way only the requester can resolve. If so, it stops here, the cheapest possible place, before any work is wasted.
 2. **Find** searches the web for each sub-question.
 3. **Extract** pulls claims from search results, each with a real source and a supporting quote, tagged with a calibrated confidence level (strong / suggestive / thin).
 4. **Map** organizes claims into three buckets: **Agreed**, **Contested**, **Thin evidence** plus a self-check pass (a second, cheap LLM call that reviews the first draft against the original claims and corrects real miscategorizations).
