@@ -1,0 +1,62 @@
+{
+  "recorded_at": "2026-12-24T10:46:02.552856+00:00",
+  "model": "openai/gpt-oss-120b",
+  "brief": "Should I adopt TypeScript for this project?",
+  "steps": [
+    {
+      "request": {
+        "brief": "Should I adopt TypeScript for this project?"
+      },
+      "response": {
+        "thread_id": "2047e6b9-eae2-42be-ba0f-405b5afffb45",
+        "status": "paused",
+        "paused_at": "scope",
+        "pending_question": "Can you describe the key characteristics of your project (e.g., existing code language, team size, deadline, and any constraints) to help evaluate if TypeScript is a good fit?",
+        "map_output": "",
+        "advice_explanation": "",
+        "advice_options": [],
+        "advice_plan": "",
+        "error": ""
+      },
+      "elapsed_s": 2.457
+    },
+    {
+      "request": {
+        "answer": "It's a solo prototype, I'm the only developer, expected to live about 2 months."
+      },
+      "response": {
+        "status": "paused",
+        "paused_at": "advise",
+        "pending_question": "Which trade\u2011off matters more to you: delivering the prototype quickly or investing now in type safety and maintainability for potential future work?",
+        "map_output": "- **Agreed \u2014 claims that multiple sources support**\n  - TypeScript adds extra setup, configuration, and type\u2011checking work that can be unnecessary for small or throwaway projects, and may slow down short\u2011duration, single\u2011developer prototypes.  \n    - Sources: 3, 4, 6  \n\n- **Contested \u2014 claims that conflict with each other**\n  - *Productivity claim*: TypeScript can increase developer productivity even in small, simple solo projects.  \n    - Source: 2  \n  - *Cost/hassle claim*: For small projects, TypeScript may be unnecessary, add complexity, or be more of a hassle than a help.  \n    - Sources: 3, 4, 6  \n\n- **Thin evidence \u2014 claims where confidence is \u2018thin\u2019 or only one source exists**\n  - Types buy you earlier error detection, safer refactoring and stronger editor tooling.  \n    - Source: 1  \n  - Adopting TypeScript requires additional type\u2011checking, configuration, and migration effort.  \n    - Source: 5  \n  - Adding TypeScript to an existing JavaScript project allows the two languages to coexist during the transition.  \n    - Source: 7  \n  - Learning TypeScript after already knowing JavaScript typically takes a few months; without JavaScript experience, plan for 4\u20136 months to learn JavaScript first, then add TypeScript.  \n    - Source: 8",
+        "advice_explanation": "Multiple sources agree that adding TypeScript introduces extra setup and type\u2011checking work that can slow down a short, solo prototype (sources 3, 4, 6). However, there is contested evidence: one source claims TypeScript can boost productivity even for small projects (source 2), while others argue it may be unnecessary hassle (sources 3, 4, 6). Thin\u2011evidence notes benefits like earlier error detection and smoother migration (sources 1, 5, 7) but also notes a learning curve of a few months for newcomers (source 8).",
+        "advice_options": [
+          "Adopt TypeScript now \u2013 gain early error detection and stronger tooling at the cost of extra setup and potential slowdown.",
+          "Stay with plain JavaScript \u2013 keep the prototype fast and simple, but forgo type safety and future refactoring ease."
+        ],
+        "advice_plan": "",
+        "error": ""
+      },
+      "elapsed_s": 38.745
+    },
+    {
+      "request": {
+        "answer": "I care more about avoiding runtime bugs than speed, even for a short project."
+      },
+      "response": {
+        "status": "done",
+        "paused_at": "",
+        "pending_question": "",
+        "map_output": "- **Agreed \u2014 claims that multiple sources support**\n  - TypeScript adds extra setup, configuration, and type\u2011checking work that can be unnecessary for small or throwaway projects, and may slow down short\u2011duration, single\u2011developer prototypes.  \n    - Sources: 3, 4, 6  \n\n- **Contested \u2014 claims that conflict with each other**\n  - *Productivity claim*: TypeScript can increase developer productivity even in small, simple solo projects.  \n    - Source: 2  \n  - *Cost/hassle claim*: For small projects, TypeScript may be unnecessary, add complexity, or be more of a hassle than a help.  \n    - Sources: 3, 4, 6  \n\n- **Thin evidence \u2014 claims where confidence is \u2018thin\u2019 or only one source exists**\n  - Types buy you earlier error detection, safer refactoring and stronger editor tooling.  \n    - Source: 1  \n  - Adopting TypeScript requires additional type\u2011checking, configuration, and migration effort.  \n    - Source: 5  \n  - Adding TypeScript to an existing JavaScript project allows the two languages to coexist during the transition.  \n    - Source: 7  \n  - Learning TypeScript after already knowing JavaScript typically takes a few months; without JavaScript experience, plan for 4\u20136 months to learn JavaScript first, then add TypeScript.  \n    - Source: 8",
+        "advice_explanation": "The map shows consensus that TypeScript adds setup and type\u2011checking overhead that can slow short, solo prototypes (sources 3,4,6). However, thin evidence notes that TypeScript catches errors early and improves refactoring (source 1), which aligns with your stated priority of avoiding runtime bugs. The contested claims revolve around whether that safety benefit outweighs the extra hassle for a small project.",
+        "advice_options": [
+          "Adopt TypeScript \u2013 prioritize early error detection and safer refactoring at the cost of extra configuration and a modest slowdown in prototype delivery.",
+          "Stay with JavaScript \u2013 prioritize rapid development and minimal setup, accepting higher risk of runtime bugs."
+        ],
+        "advice_plan": "Assuming you value bug avoidance over speed, start a gradual TypeScript adoption: initialize a tsconfig with \"allowJs\": true, rename key files to .ts, and enable strict mode for new code while keeping existing JavaScript untouched. Use the coexistence capability (source 7) to migrate incrementally, and rely on editor tooling for early error detection. If the added setup begins to impede your 2\u2011month timeline, you can revert to pure JavaScript for remaining work.",
+        "error": ""
+      },
+      "elapsed_s": 6.382
+    }
+  ]
+}
