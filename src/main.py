@@ -4,7 +4,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
-from src.human import THREADS_FILE, start_run, submit_answer
+from src.human import THREADS_FILE, _result_shape, start_run, submit_answer
 
 console = Console()
 
@@ -45,12 +45,17 @@ def cmd_inbox(_args: list[str]) -> None:
             state = app.get_state({"configurable": {"thread_id": tid}})
             next_nodes = list(state.next) if state.next else []
             if next_nodes:
-                found = True
-                q = state.values.get("question", "")
-                console.print(f"[bold cyan]Thread:[/bold cyan] {tid}")
-                console.print(
-                    Panel(q, title="[yellow]Pending question[/yellow]", border_style="yellow")
-                )
+                result = _result_shape(tid, state)
+                if result["status"] == "paused":
+                    found = True
+                    console.print(f"[bold cyan]Thread:[/bold cyan] {tid}")
+                    console.print(
+                        Panel(
+                            result["question"],
+                            title="[yellow]Pending question[/yellow]",
+                            border_style="yellow",
+                        )
+                    )
         except Exception:
             pass
     if not found:

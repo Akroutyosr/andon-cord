@@ -47,6 +47,7 @@ def _result_shape(thread_id: str, state) -> dict:
         "advice_explanation": vals.get("advice_explanation", ""),
         "advice_options": vals.get("advice_options", []),
         "advice_plan": vals.get("advice_plan", ""),
+        "error": "",
     }
 
 
@@ -81,6 +82,7 @@ def get_status(thread_id: str) -> dict:
                 "status": "not_found",
                 "question": "",
                 "map_output": "",
+                "error": "",
             }
         return _result_shape(thread_id, state)
     except Exception as exc:

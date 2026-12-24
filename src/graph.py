@@ -128,15 +128,25 @@ def advise_node(state: ResearchState) -> dict:
 
 def route_after_scope(state: ResearchState) -> str:
     """Route to 'ask' if the cord should be pulled, else 'extract'."""
-    if state.get("needs_human") and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
-        return "ask"
+    if state.get("needs_human") is True and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
+        if (state.get("question") or "").strip():
+            return "ask"
+        print(
+            "[INCONSISTENCY] route_after_scope: needs_human=True but question is empty "
+            "— proceeding to 'extract' instead of pausing."
+        )
     return "extract"
 
 
 def route_after_advise(state: ResearchState) -> str:
     """Route to 'ask_advise' if the cord should be pulled, else 'end'."""
-    if state.get("advice_needs_human") and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
-        return "ask_advise"
+    if state.get("advice_needs_human") is True and len(state.get("clarifications", [])) < cord.MAX_REPLAN_ROUNDS:
+        if (state.get("advice_question") or "").strip():
+            return "ask_advise"
+        print(
+            "[INCONSISTENCY] route_after_advise: advice_needs_human=True but advice_question is empty "
+            "— proceeding to 'end' instead of pausing."
+        )
     return "end"
 
 
