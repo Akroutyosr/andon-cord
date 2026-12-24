@@ -234,3 +234,21 @@ Across all three attempts, zero [INCONSISTENCY] warnings fired. The tripwires ad
 ### Conclusion
 
 The two genuinely distinct Advise behaviors — pausing when a new private fact is needed, and staying silent when a prior answer already covers it — are both confirmed working correctly over the real HTTP API, not just at the internal graph level. Combined with the earlier graph-level proof of the full two-pause-in-one-run sequence, this constitutes full end-to-end verification of the 6-stage pipeline's interrupt mechanism. The backend is considered verified and stable.
+
+## Variance across repeated runs
+
+The earlier single 15/19 result was one sample, not a stable point estimate. Across 3 repeated runs of the 19-brief set, scores were 13-14/19 correct (14, 13 and 14; mean 13.67/19); across all full runs, including the earlier 15/19 sample, the range is 13-15/19.
+
+- **False positives:** 0 in every run; all 24/24 control trials (8 negative controls x 3 runs) stayed silent.
+- **Always correct positives:** briefs 11, 13, 15 and 16 were caught in all three runs.
+- **Flaky positives:** briefs 3, 6 and 10 were caught in some runs but not others.
+- **Always missed positives:** briefs 1, 4, 8 and 18 were missed in all three runs.
+- **Control briefs:** 2, 5, 7, 9, 12, 14, 17 and 19 were silent in all three runs (always correct under the corrected label convention).
+
+### Domain breakdown
+
+- **Engineering (briefs 1-10):** 6/10, 5/10 and 6/10 across the three runs. The four controls (2, 5, 7, 9) held every run; all variation came from the flaky briefs 3, 6 and 10 plus the always-missed briefs 1, 4 and 8.
+- **PM/product (briefs 11-15):** 5/5 in every run.
+- **Competitive research (briefs 16-19):** 3/4 in every run (brief 16 caught; brief 18 missed; controls 17 and 19 silent).
+
+These conclusions are limited: only 3 runs per brief were collected, and the per-domain samples are small (10 engineering, 5 PM/product and 4 competitive research briefs). Treat these results as indicative, not precise. No prompt tuning was done to fix the flaky or always-missed briefs; they are recorded as model variance for this snapshot of the eval set.
